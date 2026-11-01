@@ -1,91 +1,50 @@
-let songs = [
+const mongoose = require("mongoose");
+
+const albumSchema = new mongoose.Schema(
   {
-    id: 1,
-    judul: "Langit Jingga",
-    artis: "Senandung",
-    album: "Sore di Kota",
-    tahunRilis: 2024,
-    durasiDetik: 214
+    namaAlbum: {
+      type: String,
+      required: true,
+      trim: true
+    }
   },
   {
-    id: 2,
-    judul: "Malam Berdua",
-    artis: "Senandung",
-    album: "Cerita Malam",
-    tahunRilis: 2023,
-    durasiDetik: 198
+    _id: false
+  }
+);
+
+const songSchema = new mongoose.Schema(
+  {
+    judul: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    artisId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Artist",
+      required: true
+    },
+    album: {
+      type: albumSchema,
+      required: true
+    },
+    tahunRilis: {
+      type: Number,
+      required: true,
+      min: 1900
+    },
+    durasiDetik: {
+      type: Number,
+      required: true,
+      min: 1
+    }
   },
   {
-    id: 3,
-    judul: "Pulang",
-    artis: "Ruang Senja",
-    album: "Perjalanan",
-    tahunRilis: 2022,
-    durasiDetik: 245
+    timestamps: true
   }
-];
+);
 
-let nextId = 4;
+const Song = mongoose.model("Song", songSchema);
 
-function getAll(artis) {
-  if (artis) {
-    return songs.filter(
-      (song) => song.artis.toLowerCase() === artis.toLowerCase()
-    );
-  }
-
-  return songs;
-}
-
-function getById(id) {
-  return songs.find((song) => song.id === id);
-}
-
-function create(data) {
-  const nextId = songs.length > 0
-    ? Math.max(...songs.map(song => song.id)) + 1
-    : 1;
-
-  const newSong = {
-    id: nextId,
-    ...data
-  };
-
-  songs.push(newSong);
-  return newSong;
-}
-
-function update(id, data) {
-  const index = songs.findIndex((song) => song.id === id);
-
-  if (index === -1) {
-    return null;
-  }
-
-  songs[index] = {
-    ...songs[index],
-    ...data,
-    id
-  };
-
-  return songs[index];
-}
-
-function remove(id) {
-  const index = songs.findIndex((song) => song.id === id);
-
-  if (index === -1) {
-    return false;
-  }
-
-  songs.splice(index, 1);
-  return true;
-}
-
-module.exports = {
-  getAll,
-  getById,
-  create,
-  update,
-  remove
-};
+module.exports = Song;

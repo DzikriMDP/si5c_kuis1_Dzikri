@@ -1,49 +1,48 @@
-function errorHttp(status, message) {
-  const err = new Error(message);
+// Membuat error dengan status HTTP tertentu
+const errorHttp = (statusCode, message) => {
+  const error = new Error(message);
+  error.statusCode = statusCode;
 
-  err.status = status;
+  return error;
+};
 
-  return err;
-}
+// Middleware untuk endpoint yang tidak ditemukan
+const notFound = (req, res, next) => {
+  const error = new Error(
+    `Endpoint ${req.originalUrl} tidak ditemukan`
+  );
 
-function notFoundHandler(req, res) {
-  res.status(404).json({
-    status: "error",
-    message: "Endpoint tidak ditemukan",
-    data: null
-  });
-}
+  error.statusCode = 404;
 
-function errorHandler(err, req, res, next) {
-  if (err.type === "entity.parse.failed") {
-    return res.status(400).json({
-      status: "error",
-      message: "Format JSON tidak valid",
-      data: null
-    });
+  next(error);
+};
+
+// Middleware penanganan error
+const errorHandler = (error, req, res, next) => {
+  let statusCode = error.statusCode || 500;
+
+  // Penanganan error validasi Mongoose
+  if (error.name === "ValidationError") {
+    statusCode = 400;
   }
 
-  const status = err.status || 500;
-
-  if (status === 500) {
-    console.error(err.stack);
-
-    return res.status(500).json({
-      status: "error",
-      message: "Terjadi kesalahan pada server",
-      data: null
-    });
+  // Penanganan ID MongoDB yang tidak valid
+  if (error.name === "CastError") {
+    statusCode = 400;
   }
 
-  res.status(status).json({
-    status: "error",
-    message: err.message,
-    data: null
+  // Penanganan data duplikat MongoDB
+  if (error.code === 11000) {
+    statusCode = 409;
+  }
+
+  res.status(statusCode).json({
+    message: error.message || "Terjadi kesalahan pada server"
   });
-}
+};
 
 module.exports = {
   errorHttp,
-  notFoundHandler,
+  notFound,
   errorHandler
 };

@@ -1,12 +1,27 @@
 const express = require("express");
 const router = express.Router();
 
-const songController = require("../controllers/songController");
+const {
+  getAllSongs,
+  getSongById,
+  createSong,
+  updateSong,
+  deleteSong
+} = require("../controllers/songController");
 
-router.get("/", songController.getAll);
-router.get("/:id", songController.getById);
-router.post("/", songController.create);
-router.put("/:id", songController.update);
-router.delete("/:id", songController.remove);
+// GET semua lagu
+router.get("/", getAllSongs);
+
+// GET detail lagu berdasarkan ID
+router.get("/:id", getSongById);
+
+// POST menambahkan lagu
+router.post("/", createSong);
+
+// PUT memperbarui lagu
+router.put("/:id", updateSong);
+
+// DELETE menghapus lagu
+router.delete("/:id", deleteSong);
 
 module.exports = router;
