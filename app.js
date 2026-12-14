@@ -6,28 +6,21 @@ const mongoose = require("mongoose");
 
 const songRoutes = require("./routes/songRoutes");
 const artistRoutes = require("./routes/artistRoutes");
+const authRoutes = require("./routes/authRoutes");
 
 const logger = require("./middlewares/logger");
 const cekApiKey = require("./middlewares/cekApiKey");
-
-const {
-  notFound,
-  errorHandler
-} = require("./middlewares/errorHandler");
+const { notFound, errorHandler } = require("./middlewares/errorHandler");
 
 const app = express();
 
-// Middleware
-app.use(
-  cors({
-    origin: process.env.CORS_ORIGIN || "*"
-  })
-);
-
+app.use(cors({
+  origin: process.env.CORS_ORIGIN || "*",
+  methods: ["GET", "POST", "PUT", "DELETE"]
+}));
 app.use(express.json());
 app.use(logger);
 
-// Halaman utama API
 app.get("/", (req, res) => {
   res.status(200).json({
     message: "RESTful API Lagu",
@@ -43,52 +36,46 @@ app.get("/", (req, res) => {
       createSong: "POST /songs",
       updateSong: "PUT /songs/:id",
       deleteSong: "DELETE /songs/:id",
-
       getAllArtists: "GET /artists",
       getArtistById: "GET /artists/:id",
       createArtist: "POST /artists",
       updateArtist: "PUT /artists/:id",
-      deleteArtist: "DELETE /artists/:id"
+      deleteArtist: "DELETE /artists/:id",
+      register: "POST /auth/register",
+      login: "POST /auth/login",
+      me: "GET /auth/me"
     }
   });
 });
 
-// Route lagu
-app.use(
-  "/songs",
-  cekApiKey,
-  songRoutes
-);
+app.use("/auth", authRoutes);
+app.use("/songs", cekApiKey, songRoutes);
+app.use("/artists", cekApiKey, artistRoutes);
 
-// Route artis
-app.use(
-  "/artists",
-  cekApiKey,
-  artistRoutes
-);
-
-// Middleware 404 dan error handler
 app.use(notFound);
 app.use(errorHandler);
 
-// Koneksi MongoDB dan menjalankan server
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const DB_URI = process.env.DB_URI;
 
-mongoose
-  .connect(DB_URI)
-  .then(() => {
-    console.log("Berhasil terhubung ke MongoDB");
+async function startServer() {
+  if (!DB_URI) {
+    throw new Error("DB_URI belum diisi di file .env");
+  }
 
-    app.listen(PORT, () => {
-      console.log(`Server berjalan di http://localhost:${PORT}`);
-    });
-  })
-  .catch((error) => {
-    console.error(
-      "Gagal terhubung ke MongoDB:",
-      error.message
-    );
+  await mongoose.connect(DB_URI);
+  console.log("Berhasil terhubung ke MongoDB");
+
+  app.listen(PORT, () => {
+    console.log(`Server berjalan di http://localhost:${PORT}`);
   });
+}
+
+if (require.main === module) {
+  startServer().catch((error) => {
+    console.error("Gagal menjalankan server:", error.message);
+    process.exitCode = 1;
+  });
+}
 
 module.exports = app;
